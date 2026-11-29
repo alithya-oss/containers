@@ -9,9 +9,8 @@
   "timezone": "America/Toronto",
   "schedule": ["at any time"],
   "labels": ["dependencies"],
-  "dependencyDashboardTitle": "Renovate Dependency Dashboard",
-  "docker": {
-    "enabled": true
+  "dependencyDashboard": {
+    "title": "Renovate Dependency Dashboard"
   },
   "github-actions": {
     "enabled": true
@@ -19,15 +18,35 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Update `ARG *_VERSION=` build args annotated with a `# renovate:` comment",
+      "description": "Update pinned `ARG <NAME>=` build args annotated with a `# renovate:` comment",
       "managerFilePatterns": ["/(^|/)Dockerfile$/"],
       "matchStrings": [
-        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+?)\\s+depName=(?<depName>[^\\s]+?)(?:\\s+versioning=(?<versioning>[^\\s]+?))?(?:\\s+extractVersion=(?<extractVersion>[^\\s]+?))?\\s*\\n\\s*ARG\\s+[A-Z0-9_]+?_VERSION=['\"]?(?<currentValue>[^'\"\\s]+)['\"]?"
+        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+?)\\s+depName=(?<depName>[^\\s]+?)(?:\\s+versioning=(?<versioning>[^\\s]+))?(?:\\s+registryUrl=(?<registryUrl>[^\\s]+))?(?:\\s+extractVersion=(?<extractVersion>[^\\s]+))?\\s*\\n\\s*ARG\\s+[A-Z0-9_]+=['\"](?<currentValue>[^'\"\\s><=!~,]+)['\"]"
       ],
       "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the version range of `ARG <NAME>_SPEC='<pkg><range>'` pip specs annotated with a `# renovate:` comment",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+?)\\s+depName=(?<depName>[^\\s]+?)\\s*\\n\\s*ARG\\s+[A-Z0-9_]+_SPEC=['\"][^'\"]*?(?<currentValue>[><=!~][^'\"]*)['\"]"
+      ],
+      "versioningTemplate": "pep440"
     }
   ],
   "packageRules": [
+    {
+      "description": "Keep Docker base-image updates enabled (replaces the migrated `docker.enabled`)",
+      "matchCategories": ["docker"],
+      "enabled": true
+    },
+    {
+      "description": "Widen the annotated pip spec ranges instead of pinning them to one release",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["pypi"],
+      "rangeStrategy": "widen"
+    },
     {
       "description": "Group all dependency updates for the awstools image",
       "matchFileNames": ["images/awstools/**"],
