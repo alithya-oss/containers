@@ -8,6 +8,7 @@
 #   - Playwright + browsers, @playwright/cli (browser rendering)
 #   - LikeC4 CLI, CALM CLI (@finos/calm-cli)
 #   - OpenSpec CLI (@fission-ai/openspec) — spec-driven development
+#   - BMAD Method CLI (bmad-method) — agile AI-driven development workflows
 #   - CodeGraph CLI (@colbymchenry/codegraph) — local code knowledge graph (MCP)
 #   - Strands Agents CLI (@strands-agents/cli)
 #   - Coding-agent harness CLIs: pi, opencode, claude, codex, copilot
@@ -19,6 +20,7 @@
 #   - hadolint (Dockerfile linter)
 #   - goose (Block's open-source AI agent CLI)
 #   - go-task (`task`, Taskfile runner)
+#   - AI-DLC (awslabs/aidlc-workflows) — AI-Driven Life Cycle workflow CLI
 #   - AWS Session Manager plugin (aws ssm start-session)
 #   - KiroCrew [voice] Python extra (pywhispercpp/boto3/amazon-transcribe + piper-tts)
 #   - faiss-cpu (episodic-memory accelerator)
@@ -179,10 +181,12 @@ RUN . "${NVM_DIR}/nvm.sh" \
     && /usr/local/bin/pnpm --version
 
 # -----------------------------------------------------------------------------
-# Global Node CLIs (Playwright, LikeC4, CALM, @playwright/cli, OpenSpec),
+# Global Node CLIs (Playwright, LikeC4, CALM, @playwright/cli, OpenSpec, BMAD),
 # installed under /opt and symlinked into /usr/local/bin so they resolve on the
 # default PATH. OpenSpec (@fission-ai/openspec) is the spec-driven development
 # CLI the agent uses to draft/review reviewable change specs before coding.
+# BMAD (bmad-method) installs its agile AI-driven workflow bundles into a
+# project (`bmad install`), alongside OpenSpec and AI-DLC.
 # -----------------------------------------------------------------------------
 # renovate: datasource=npm depName=likec4
 ARG LIKEC4_VERSION='1.61.0'
@@ -192,6 +196,8 @@ ARG CALM_CLI_VERSION='1.72.0'
 ARG PLAYWRIGHT_CLI_VERSION='0.1.24'
 # renovate: datasource=npm depName=@fission-ai/openspec
 ARG OPENSPEC_VERSION='1.17.0'
+# renovate: datasource=npm depName=bmad-method
+ARG BMAD_METHOD_VERSION='6.12.4'
 # renovate: datasource=npm depName=@colbymchenry/codegraph
 ARG CODEGRAPH_VERSION='1.6.4'
 # renovate: datasource=npm depName=@strands-agents/cli
@@ -221,6 +227,7 @@ RUN . "${NVM_DIR}/nvm.sh" \
         "@finos/calm-cli@${CALM_CLI_VERSION}" \
         "@playwright/cli@${PLAYWRIGHT_CLI_VERSION}" \
         "@fission-ai/openspec@${OPENSPEC_VERSION}" \
+        "bmad-method@${BMAD_METHOD_VERSION}" \
         "@colbymchenry/codegraph@${CODEGRAPH_VERSION}" \
         "@strands-agents/cli@${STRANDS_CLI_VERSION}" \
         "@mariozechner/pi-coding-agent@${PI_CODING_AGENT_VERSION}" \
@@ -234,10 +241,10 @@ RUN . "${NVM_DIR}/nvm.sh" \
         "@deepseek-ai/dsh@${DSH_VERSION}" \
     && npm cache clean --force \
     && nvm_bin="${NVM_DIR}/versions/node/v${NODE_VERSION}/bin" \
-    && for c in playwright playwright-cli likec4 calm openspec codegraph strands pi opencode claude codex copilot codex-acp claude-agent-acp pi-acp dsh; do \
+    && for c in playwright playwright-cli likec4 calm openspec bmad bmad-method codegraph strands pi opencode claude codex copilot codex-acp claude-agent-acp pi-acp dsh; do \
          [ -e "${nvm_bin}/${c}" ] && ln -sf "${nvm_bin}/${c}" "/usr/local/bin/${c}"; \
        done \
-    && command -v playwright playwright-cli likec4 openspec codegraph strands pi opencode claude codex copilot codex-acp claude-agent-acp pi-acp dsh > /dev/null
+    && command -v playwright playwright-cli likec4 openspec bmad codegraph strands pi opencode claude codex copilot codex-acp claude-agent-acp pi-acp dsh > /dev/null
 
 # Playwright browsers live outside the home volume, at a fixed path.
 ENV PLAYWRIGHT_BROWSERS_PATH="/opt/ms-playwright"
@@ -451,6 +458,42 @@ RUN set -e \
     && chmod 0755 /usr/local/bin/task \
     && rm -f /tmp/task.tar.gz \
     && task --version
+USER ${APP_UID}
+
+# -----------------------------------------------------------------------------
+# AI-DLC (awslabs/aidlc-workflows) — AI-Driven Life Cycle workflow CLI that
+# steers coding agents through plan/design/build stages (`aidlc`).
+#
+# Upstream ships no npm package: the native installer downloads the per-arch
+# binary plus the matching harness-runtime tarball, verifies both against the
+# release checksums, and applies them through the binary's own lifecycle
+# command. That installer is per-user by design — it refuses root unless
+# `--allow-root` is passed, and even then requires HOME to be root-owned and
+# both destinations to live inside it. So HOME is pointed at /opt/aidlc for
+# this layer, which also keeps the install off the /home/kirocrew volume.
+#
+# The generated launcher bakes in absolute paths, so the tree cannot be moved
+# afterwards; it is installed straight at its final location. The installer
+# writes 0600/0700 (per-user install), so ownership is handed to the non-root
+# runtime user, which also keeps `aidlc update`/`use`/`rollback` usable.
+# -----------------------------------------------------------------------------
+USER root
+# renovate: datasource=github-releases depName=awslabs/aidlc-workflows extractVersion=^v(?<version>.+)$
+ARG AIDLC_VERSION='2.11.5'
+RUN set -e \
+    && mkdir -p /opt/aidlc \
+    && curl -fsSL -o /tmp/aidlc-install.sh \
+        "https://github.com/awslabs/aidlc-workflows/releases/download/v${AIDLC_VERSION}/install.sh" \
+    && HOME=/opt/aidlc \
+       AIDLC_ALLOW_ROOT=1 \
+       AIDLC_BIN_DIR=/opt/aidlc/bin \
+       AIDLC_INSTALL_ROOT=/opt/aidlc/share/aidlc \
+       sh /tmp/aidlc-install.sh --version "${AIDLC_VERSION}" --quiet \
+    && rm -f /tmp/aidlc-install.sh \
+    && chown -R "${APP_UID}:${APP_UID}" /opt/aidlc \
+    && chmod -R u+rwX,go+rX /opt/aidlc \
+    && ln -sf /opt/aidlc/bin/aidlc /usr/local/bin/aidlc \
+    && aidlc --version
 USER ${APP_UID}
 
 # -----------------------------------------------------------------------------

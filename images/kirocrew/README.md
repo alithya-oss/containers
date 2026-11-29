@@ -33,8 +33,9 @@ symlinked into `/usr/local/bin`:
 
 - Node.js/nvm → `/opt/nvm`; `node`/`npm`/`npx` symlinked to `/usr/local/bin`.
 - Corepack `yarn`/`pnpm` shims → `/usr/local/bin`.
-- Global CLIs (`playwright`, `playwright-cli`, `likec4`, `calm`, `openspec`, `codegraph`, `strands`, `pi`, `opencode`, `claude`, `codex`, `copilot`, `codex-acp`, `claude-agent-acp`, `pi-acp`, `dsh`) →
+- Global CLIs (`playwright`, `playwright-cli`, `likec4`, `calm`, `openspec`, `bmad`, `codegraph`, `strands`, `pi`, `opencode`, `claude`, `codex`, `copilot`, `codex-acp`, `claude-agent-acp`, `pi-acp`, `dsh`) →
   nvm global under `/opt`, symlinked to `/usr/local/bin`.
+- AI-DLC → `/opt/aidlc`; `aidlc` symlinked to `/usr/local/bin`.
 - Bun → `/opt/bun`; TinyTeX → `/opt/.TinyTeX`; Playwright browsers →
   `/opt/ms-playwright` (`PLAYWRIGHT_BROWSERS_PATH`).
 
@@ -57,6 +58,8 @@ the `nvm` command can switch Node versions.
 | LikeC4 CLI | `npm -g likec4` | Architecture-as-code diagrams. |
 | CALM CLI | `npm -g @finos/calm-cli` | FINOS Common Architecture Language Model. |
 | OpenSpec CLI | `npm -g @fission-ai/openspec` | Spec-driven development: draft/review reviewable change specs before coding (`openspec`). |
+| BMAD Method CLI | `npm -g bmad-method` | Breakthrough Method of Agile AI-Driven Development: installs its workflow/agent bundles into a project (`bmad`, `bmad-method`). |
+| AI-DLC | official native installer (`awslabs/aidlc-workflows`) | AI-Driven Life Cycle workflow steering for coding agents (`aidlc`) → `/opt/aidlc`, symlinked to `/usr/local/bin`. Installed with all harness runtimes; `aidlc config` wires a project. |
 | CodeGraph CLI | `npm -g @colbymchenry/codegraph` | Local pre-indexed code knowledge graph (symbols, call/import edges) exposed to agents via MCP (`codegraph`). |
 | Strands CLI | `npm -g @strands-agents/cli` | Strands Agents command-line interface (`strands`). |
 | Coding-agent CLIs | `npm -g` `@mariozechner/pi-coding-agent`, `opencode-ai`, `@anthropic-ai/claude-code`, `@openai/codex`, `@github/copilot` | Alternative agent harnesses: `pi`, `opencode`, `claude`, `codex`, `copilot`. |
