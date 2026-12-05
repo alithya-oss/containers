@@ -36,3 +36,32 @@ The workflows run a `detect` job that calls this script, then a dynamic
 `strategy.matrix.image: ${{ fromJson(needs.detect.outputs.images) }}` build job,
 and a final `result` aggregator job used as the single required status check
 (individual matrix legs cannot be required because their names vary).
+
+## `check-renovate-coverage.js`
+
+Guards the regex custom managers in `renovate.json` against silent misses. Every
+`# renovate: datasource=… depName=…` comment above an `ARG` in an image
+Dockerfile promises update PRs for that pin; a comment no manager matches keeps
+that promise only on paper, because Renovate skips it without warning.
+
+### Behaviour
+
+Reads the `customManagers` out of `renovate.json` (so the patterns live in one
+place only), applies them to every `images/*/Dockerfile`, and exits non-zero
+when an annotated `ARG`:
+
+- is matched by no manager;
+- matches but captures no `datasource`, `depName` or `currentValue`;
+- declares a field (`versioning`, `registryUrl`, `extractVersion`) that the
+  pattern drops — which is what happens when a field is written in an order the
+  pattern does not expect.
+
+### Usage
+
+```bash
+node scripts/ci/check-renovate-coverage.js
+```
+
+Run by `.github/workflows/renovate-config.yaml` alongside
+`renovate-config-validator`, on PRs touching the Renovate config, this script,
+or any image Dockerfile.

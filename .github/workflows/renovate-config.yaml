@@ -1,0 +1,55 @@
+name: Renovate config
+
+# Validates the Renovate setup on every PR that touches it, so a broken
+# renovate.json or an unmanaged pin is caught here instead of silently in the
+# scheduled Renovate run (which only reports in its own Actions log).
+#
+# Two gates:
+#   * renovate-config-validator — schema + option validation of renovate.json.
+#   * check-renovate-coverage.js — every `# renovate:` annotated ARG in an
+#     image Dockerfile is actually matched by a custom manager, with its
+#     declared fields captured.
+# ref: https://docs.renovatebot.com/config-validation/
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - renovate.json
+      - .github/workflows/renovate.yaml
+      - .github/workflows/renovate-config.yaml
+      - scripts/ci/check-renovate-coverage.js
+      - images/**/Dockerfile
+
+concurrency:
+  group: renovate-config-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Renovate config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          # Renovate 44 requires Node ^24.11 || ^26.13 (`RegExp.escape`), so
+          # the validator cannot run on the Node 22 the other workflows use.
+          node-version: 24.x
+
+      # Keep RENOVATE_MAJOR in step with `renovate-version` in renovate.yaml so
+      # the config is validated by the release that will consume it.
+      - name: renovate-config-validator
+        env:
+          RENOVATE_MAJOR: '44'
+        run: npx --yes --package "renovate@${RENOVATE_MAJOR}" renovate-config-validator --strict
+
+      - name: Check annotated ARG coverage
+        run: node ./scripts/ci/check-renovate-coverage.js
