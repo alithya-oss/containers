@@ -31,7 +31,7 @@
 
 # renovate: datasource=docker depName=ghcr.io/kirodotdev/kirocrew
 ARG KIROCREW_BASE_TAG='0.14.1'
-FROM ghcr.io/kirodotdev/kirocrew:${KIROCREW_BASE_TAG}
+FROM ghcr.io/kirodotdev/kirocrew:${KIROCREW_BASE_TAG}@sha256:2136b0a36b101d1d2b679234167a93e0a5f2801ee6cd252c0f263681673f1817
 
 ARG APP_USER="kirocrew"
 ARG APP_UID="1000"
@@ -107,7 +107,7 @@ ARG PIPER_TTS_SPEC='piper-tts>=1.3,<2'
 # renovate: datasource=pypi depName=faiss-cpu
 ARG FAISS_CPU_SPEC='faiss-cpu>=1.9,<2'
 # renovate: datasource=pypi depName=strands-harness
-ARG STRANDS_HARNESS_VERSION='0.5.0'
+ARG STRANDS_HARNESS_VERSION='0.6.0'
 RUN /usr/local/bin/python3.12 -m pip install --no-cache-dir --root-user-action=ignore \
         "${PYWHISPERCPP_SPEC}" \
         "${BOTO3_SPEC}" \
@@ -127,12 +127,15 @@ RUN /usr/local/bin/python3.12 -m pip install --no-cache-dir --root-user-action=i
 # from the installed kiro_crew so it follows base-image bumps). That path is on
 # the mounted /home/kirocrew volume, so it cannot be baked: the wheels are
 # downloaded here and `kirocrew-strands-venv` builds the venv offline at
-# container start (see kirocrew-image-entrypoint).
+# container start (see kirocrew-image-entrypoint). Since kirocrew 0.14.1 the
+# requirement carries extras (e.g.
+# strands-harness[anthropic,gemini,litellm,ollama,openai]==0.6.0), so the
+# sanity check below accepts an optional [extras] group.
 # -----------------------------------------------------------------------------
 RUN mkdir -p /opt/strands-harness \
     && /usr/local/bin/python3.12 -c 'from kiro_crew.agent_sdk.backends import STRANDS_PYTHON_REQUIREMENT as r; print(r)' \
         > /opt/strands-harness/requirement.txt \
-    && grep -qx 'strands-harness==[0-9][0-9.]*' /opt/strands-harness/requirement.txt \
+    && grep -Eqx 'strands-harness(\[[A-Za-z0-9_,.-]+\])?==[0-9][A-Za-z0-9.]*' /opt/strands-harness/requirement.txt \
     && /usr/local/bin/python3.12 -m pip download --no-cache-dir --only-binary=:all: \
         --dest /opt/strands-harness/wheels "$(cat /opt/strands-harness/requirement.txt)" \
     && chmod -R a+rX /opt/strands-harness

@@ -2,13 +2,13 @@
 
 Custom [Kiro Crew](https://github.com/kirodotdev/KiroCrew) container image built
 **on top of the official Kiro Crew image**
-(`ghcr.io/kirodotdev/kirocrew:0.13.1`), adding the extra toolchain the agent
+(`ghcr.io/kirodotdev/kirocrew:0.14.1`), adding the extra toolchain the agent
 needs to execute every embedded tool. The upstream gateway, its entrypoint and
 Python 3.12 come from the base image — this image only layers tools on top.
 
 ## Base image
 
-`FROM ghcr.io/kirodotdev/kirocrew:0.13.1` (pinned by digest). The image version
+`FROM ghcr.io/kirodotdev/kirocrew:0.14.1` (pinned by digest). The image version
 (`image-specs.json`) tracks the pinned kirocrew base version. The image keeps
 the base's non-root `kirocrew` user (UID 1000) and `gateway` command, so it
 still runs the Kiro Crew gateway — now with the extra tooling added. The
@@ -18,8 +18,8 @@ entrypoint is a thin `kirocrew-image-entrypoint` wrapper that runs
 ### Strands harness venv (on the volume)
 
 Kiro Crew runs the Strands CLI only with `~/.kiro/crew/pi-gate/strands/.venv`
-holding the exact `strands-harness` release it verified (0.3.3 for Kiro Crew
-0.13.1). That path is on the mounted volume, so it cannot be baked into the
+holding the exact `strands-harness` release it verified (0.6.0 for Kiro Crew
+0.14.1). That path is on the mounted volume, so it cannot be baked into the
 image. The build downloads the matching wheels to `/opt/strands-harness/wheels`
 (the requirement is read from the installed `kiro_crew`), and at every start
 `kirocrew-strands-venv` recreates the venv offline if it is missing, has a
