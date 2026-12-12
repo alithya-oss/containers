@@ -30,8 +30,8 @@
 # =============================================================================
 
 # renovate: datasource=docker depName=ghcr.io/kirodotdev/kirocrew
-ARG KIROCREW_BASE_TAG='0.14.1'
-FROM ghcr.io/kirodotdev/kirocrew:${KIROCREW_BASE_TAG}@sha256:2136b0a36b101d1d2b679234167a93e0a5f2801ee6cd252c0f263681673f1817
+ARG KIROCREW_BASE_TAG='0.14.3'
+FROM ghcr.io/kirodotdev/kirocrew:${KIROCREW_BASE_TAG}@sha256:81581a6f110985a12a0435090f2cdb1f5bca9f2f9ec001067cbd9a6bd3ab3947
 
 ARG APP_USER="kirocrew"
 ARG APP_UID="1000"
